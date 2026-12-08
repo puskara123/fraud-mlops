@@ -1,0 +1,16 @@
+# Jenkins plugins for the fraud-api pipeline (install through Manage Jenkins -> Plugins).
+git
+github
+workflow-aggregator
+pipeline-stage-view
+credentials-binding
+hashicorp-vault-plugin
+junit
+timestamper
+ansicolor
+ws-cleanup
+pipeline-utility-steps
+
+# CLI tools used by pipeline stages (binaries in /usr/local/bin, not plugins)
+# gitleaks v8.30.1
+# trivy    v0.77.0
