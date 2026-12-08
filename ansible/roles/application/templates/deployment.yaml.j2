@@ -1,0 +1,57 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: fraud-api
+  namespace: {{ namespace }}
+  labels: {app: fraud-api}
+spec:
+  # No replicas field when the HPA owns replica count (CP4); 2 until then.
+{% if not (enable_hpa | bool) %}
+  replicas: 2
+{% endif %}
+  revisionHistoryLimit: 5
+  selector:
+    matchLabels: {app: fraud-api}
+  strategy:
+    type: RollingUpdate
+    rollingUpdate: {maxSurge: 1, maxUnavailable: 0}
+  template:
+    metadata:
+      labels: {app: fraud-api}
+      annotations:
+        checksum/secret: "{{ lookup('env', 'API_KEY') | hash('sha256') }}"
+    spec:
+      # preStop keeps an old pod serving while the Service drops it from its endpoints,
+      # so a rolling update never sends a request to a pod that has already stopped.
+      terminationGracePeriodSeconds: 30
+      containers:
+        - name: api
+          image: "{{ image_repo }}:{{ image_tag }}"
+          imagePullPolicy: IfNotPresent
+          ports: [{containerPort: 8000}]
+          envFrom:
+            - configMapRef: {name: fraud-config}
+            - secretRef: {name: fraud-api-secret}
+          env:
+            - {name: BUILD_TAG, value: "{{ image_tag }}"}
+            - name: POD_NAME
+              valueFrom: {fieldRef: {fieldPath: metadata.name}}
+          lifecycle:
+            preStop:
+              exec: {command: ["sleep", "5"]}
+          volumeMounts:
+            - {name: policy, mountPath: /etc/fraud, readOnly: true}
+          resources:
+            requests: {cpu: 200m, memory: 256Mi}
+            limits: {cpu: 500m, memory: 512Mi}
+          readinessProbe:
+            httpGet: {path: /ready, port: 8000}
+            periodSeconds: 3
+            failureThreshold: 2
+          livenessProbe:
+            httpGet: {path: /health, port: 8000}
+            initialDelaySeconds: 15
+            periodSeconds: 10
+      volumes:
+        - name: policy
+          configMap: {name: fraud-policy}

@@ -1,0 +1,32 @@
+# kubernetes_assert_only: true (deploy.yml) only checks the cluster; bootstrap.yml also sets it up.
+- name: List kind clusters
+  command: kind get clusters
+  register: kind_clusters
+  changed_when: false
+  tags: [always]
+
+- name: kind cluster "fraud" exists
+  assert:
+    that: "'fraud' in kind_clusters.stdout_lines"
+    fail_msg: "kind cluster 'fraud' is missing: run `make cluster`"
+    quiet: true
+  tags: [always]
+
+- name: Namespace fraud exists
+  kubernetes.core.k8s:
+    context: "{{ kube_context | default('kind-fraud') }}"
+    api_version: v1
+    kind: Namespace
+    name: fraud
+    state: present
+  tags: [always]
+
+- name: metrics-server (CP4)
+  kubernetes.core.k8s:
+    context: "{{ kube_context | default('kind-fraud') }}"
+    src: "{{ playbook_dir }}/../../kubernetes/metrics-server/components.yaml"
+    state: present
+    apply: true
+  when:
+    - not (kubernetes_assert_only | default(false))
+    - enable_metrics_server | default(false)
