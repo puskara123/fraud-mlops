@@ -1,2 +1,7 @@
-fastapi
-uvicorn[standard]
+# Runtime dependencies, installed in the image. Pinned from the first working install (Python 3.12).
+fastapi==0.165.2
+uvicorn[standard]==0.56.0
+pydantic==2.14.4
+xgboost-cpu==3.4.1
+numpy==2.5.5
+PyYAML==6.0.4

@@ -1,0 +1,7 @@
+# Training and model-lifecycle dependencies. Never installed in the image.
+-r requirements.txt
+pandas==3.1.2
+pyarrow==26.0.1
+scikit-learn==1.9.1
+scipy==1.18.1
+elasticsearch==8.19.3
