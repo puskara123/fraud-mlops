@@ -1,0 +1,14 @@
+{
+  "ts": "2026-11-25T10:00:00.123Z",
+  "service": "fraud-api",
+  "level": "INFO",
+  "pod": "fraud-api-7d9f-abcde",
+  "build_tag": "12-a1b2c3d",
+  "event_type": "shadow",
+  "txn_id": "t-000001",
+  "model_version": "v1",
+  "challenger_version": "v2",
+  "fraud_probability": 0.91,
+  "decision": "decline",
+  "agrees": true
+}

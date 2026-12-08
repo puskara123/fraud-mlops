@@ -1,0 +1,18 @@
+{
+  "txn_id": "t-000001",
+  "fraud_probability": 0.97,
+  "decision": "decline",
+  "reasons": [
+    {
+      "code": "DRAINS_ORIGIN",
+      "feature": "drains_origin",
+      "value": 1,
+      "contribution": -0.4,
+      "text": "Transfer empties the sender's balance"
+    }
+  ],
+  "rule_hit": null,
+  "model_version": "v1",
+  "policy_version": "p1",
+  "latency_ms": 7.4
+}

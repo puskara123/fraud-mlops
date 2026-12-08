@@ -1,0 +1,6 @@
+# Keep LF line endings everywhere so shell scripts run in WSL and containers.
+* text=auto eol=lf
+*.sh text eol=lf
+*.png binary
+*.jpg binary
+*.ndjson text eol=lf

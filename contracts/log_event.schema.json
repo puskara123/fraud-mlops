@@ -1,0 +1,120 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "fraud-api/log_event.schema.json",
+  "title": "Structured log event (frozen at CP0)",
+  "description": "One JSON object per line, sent to Logstash (TCP 5000, json_lines) and to stdout. Common fields first; each event_type adds required fields. Secrets and account identifiers are forbidden in every event.",
+  "type": "object",
+  "required": ["ts", "event_type", "service", "level", "pod"],
+  "properties": {
+    "ts": {"type": "string", "format": "date-time"},
+    "event_type": {
+      "enum": ["score", "shadow", "label", "policy_reload", "policy_reload_failed", "model_loaded", "drift", "lifecycle", "error"]
+    },
+    "service": {"enum": ["fraud-api", "fraud-monitor", "fraud-retrain", "fraud-promote"]},
+    "level": {"enum": ["DEBUG", "INFO", "WARNING", "ERROR"]},
+    "pod": {"type": "string", "minLength": 1, "description": "Pod name in Kubernetes, hostname elsewhere, job name for Jenkins jobs"},
+    "build_tag": {"type": "string"},
+    "txn_id": {"type": "string", "pattern": "^[A-Za-z0-9_-]{1,64}$"},
+    "model_version": {"type": "string", "pattern": "^(v[0-9]+|fixture)$"},
+    "policy_version": {"type": "string", "pattern": "^p[0-9]+$"}
+  },
+  "not": {
+    "anyOf": [
+      {"required": ["api_key"]},
+      {"required": ["x_api_key"]},
+      {"required": ["authorization"]},
+      {"required": ["name_orig"]},
+      {"required": ["name_dest"]},
+      {"required": ["payee"]}
+    ]
+  },
+  "allOf": [
+    {
+      "if": {"properties": {"event_type": {"const": "score"}}},
+      "then": {
+        "required": ["txn_id", "decision", "fraud_probability", "reasons", "rule_hit", "model_version", "policy_version", "latency_ms", "txn_type", "features"],
+        "properties": {
+          "decision": {"enum": ["approve", "review", "decline"]},
+          "fraud_probability": {"type": "number", "minimum": 0, "maximum": 1},
+          "reasons": {"type": "array", "maxItems": 3, "items": {"type": "string", "pattern": "^[A-Z][A-Z0-9_]*$"}},
+          "rule_hit": {"type": ["string", "null"]},
+          "latency_ms": {"type": "number", "minimum": 0},
+          "txn_type": {"enum": ["CASH_IN", "CASH_OUT", "DEBIT", "PAYMENT", "TRANSFER"]},
+          "features": {"type": "object", "additionalProperties": {"type": "number"}, "minProperties": 1}
+        }
+      }
+    },
+    {
+      "if": {"properties": {"event_type": {"const": "shadow"}}},
+      "then": {
+        "required": ["txn_id", "model_version", "challenger_version", "fraud_probability", "decision", "agrees"],
+        "properties": {
+          "challenger_version": {"type": "string", "pattern": "^(v[0-9]+|fixture)$"},
+          "fraud_probability": {"type": "number", "minimum": 0, "maximum": 1},
+          "decision": {"enum": ["approve", "review", "decline"]},
+          "agrees": {"type": "boolean"}
+        }
+      }
+    },
+    {
+      "if": {"properties": {"event_type": {"const": "label"}}},
+      "then": {
+        "required": ["txn_id", "is_fraud"],
+        "properties": {"is_fraud": {"type": "boolean"}}
+      }
+    },
+    {
+      "if": {"properties": {"event_type": {"const": "policy_reload"}}},
+      "then": {
+        "required": ["policy_version", "previous_version"],
+        "properties": {"previous_version": {"type": ["string", "null"]}}
+      }
+    },
+    {
+      "if": {"properties": {"event_type": {"const": "policy_reload_failed"}}},
+      "then": {
+        "required": ["policy_version", "error"],
+        "properties": {"error": {"type": "string"}}
+      }
+    },
+    {
+      "if": {"properties": {"event_type": {"const": "model_loaded"}}},
+      "then": {
+        "required": ["model_version", "role"],
+        "properties": {"role": {"enum": ["champion", "challenger"]}}
+      }
+    },
+    {
+      "if": {"properties": {"event_type": {"const": "drift"}}},
+      "then": {
+        "required": ["run_id", "feature", "psi", "ks_stat", "ks_pvalue", "rows", "alert"],
+        "properties": {
+          "run_id": {"type": "string"},
+          "feature": {"type": "string"},
+          "psi": {"type": "number", "minimum": 0},
+          "ks_stat": {"type": "number", "minimum": 0, "maximum": 1},
+          "ks_pvalue": {"type": "number", "minimum": 0, "maximum": 1},
+          "rows": {"type": "integer", "minimum": 0},
+          "alert": {"type": "boolean", "description": "True when this run as a whole raised a drift alert"}
+        }
+      }
+    },
+    {
+      "if": {"properties": {"event_type": {"const": "lifecycle"}}},
+      "then": {
+        "required": ["action", "model_version"],
+        "properties": {
+          "action": {"enum": ["retrain_passed", "retrain_rejected", "promoted", "discarded"]},
+          "details": {"type": "string"}
+        }
+      }
+    },
+    {
+      "if": {"properties": {"event_type": {"const": "error"}}},
+      "then": {
+        "required": ["message"],
+        "properties": {"message": {"type": "string"}}
+      }
+    }
+  ]
+}

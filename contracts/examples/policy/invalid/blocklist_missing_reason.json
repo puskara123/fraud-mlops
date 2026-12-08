@@ -1,0 +1,16 @@
+{
+  "version": "p1",
+  "thresholds": {
+    "model_version": "fixture",
+    "review": 0.5,
+    "decline": 0.9
+  },
+  "blocklist": [
+    {
+      "payee": "C1"
+    }
+  ],
+  "hard_limits": {
+    "TRANSFER": 1000000
+  }
+}

@@ -1,0 +1,20 @@
+# kind cluster for the fraud platform.
+# The node image is pinned by the kind binary version (KIND_VERSION in scripts/doctor.sh):
+# each kind release ships a digest-pinned default node image, so the same kind version
+# always gives the same Kubernetes build.
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+name: fraud
+nodes:
+  - role: control-plane
+    extraPortMappings:
+      # Service fraud-api is a NodePort on 30080; the app is reached on localhost:8000.
+      - containerPort: 30080
+        hostPort: 8000
+        protocol: TCP
+kubeadmConfigPatches:
+  # Mounted ConfigMaps (the policy) are refreshed on the kubelet sync period.
+  # 10s instead of the 1m default keeps the live-patching demo short.
+  - |
+    kind: KubeletConfiguration
+    syncFrequency: 10s

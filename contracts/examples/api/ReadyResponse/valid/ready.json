@@ -1,0 +1,7 @@
+{
+  "status": "ready",
+  "model_version": "v1",
+  "challenger_version": null,
+  "policy_version": "p1",
+  "build_tag": "12-a1b2c3d"
+}

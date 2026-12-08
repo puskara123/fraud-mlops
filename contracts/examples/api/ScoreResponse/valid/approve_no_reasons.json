@@ -1,0 +1,10 @@
+{
+  "txn_id": "t-000002",
+  "fraud_probability": 0.002,
+  "decision": "approve",
+  "reasons": [],
+  "rule_hit": null,
+  "model_version": "fixture",
+  "policy_version": "p1",
+  "latency_ms": 3.1
+}
