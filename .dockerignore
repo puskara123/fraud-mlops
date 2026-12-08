@@ -1,9 +1,0 @@
-.venv
-.git
-data
-reports
-tests
-docs
-**/__pycache__
-*.parquet
-*.csv
