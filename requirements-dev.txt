@@ -1,5 +1,7 @@
-# Tools for tests and linting. Runtime and ML requirements are added in CP1 and CP2.
-pytest>=8,<10
-jsonschema>=4.23,<5
-PyYAML>=6.0,<7
-ruff>=0.8
+# Tools for tests and linting. Pinned from the first working install (Python 3.12).
+pytest==9.2.0
+jsonschema==4.26.0
+PyYAML==6.0.4
+ruff==0.17.6
+httpx==0.29.0
+requests==2.34.2
