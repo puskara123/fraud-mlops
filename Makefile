@@ -37,3 +37,31 @@ kind-check:
 
 cp0: doctor lint test-contracts kind-check
 	@echo "CP0 checks passed"
+
+# ---- Platform (Harjot, CP3) -------------------------------------------------------------
+.PHONY: cluster jenkins-kubeconfig up down
+
+# Creates the kind cluster "fraud" if missing (no sudo needed), then gives Jenkins its kubeconfig.
+cluster:
+	kind get clusters | grep -qx fraud || kind create cluster --config kubernetes/kind-config.yaml --wait 120s
+	kubectl --context kind-fraud get nodes
+	$(MAKE) jenkins-kubeconfig
+
+jenkins-kubeconfig:
+	kind export kubeconfig --name fraud --kubeconfig /tmp/jenkins-kubeconfig
+	sudo mkdir -p /var/lib/jenkins/.kube
+	sudo install -o jenkins -g jenkins -m 600 /tmp/jenkins-kubeconfig /var/lib/jenkins/.kube/config
+	rm -f /tmp/jenkins-kubeconfig
+	sudo -u jenkins kubectl --context kind-fraud get nodes
+
+# Brings the whole platform back after a reboot or `wsl --shutdown`.
+up:
+	set -a; . ./.secrets.local; set +a; docker compose --profile vault up -d
+	scripts/vault_bootstrap.sh
+	docker start fraud-control-plane >/dev/null 2>&1 || $(MAKE) cluster
+	sudo systemctl start jenkins
+	@echo "Now run: tmux new -s ngrok 'ngrok http 8080 --url https://drilling-dart-parabola.ngrok-free.dev'"
+
+down:
+	docker compose --profile vault --profile elk stop
+	docker stop fraud-control-plane >/dev/null 2>&1 || true
