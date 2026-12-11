@@ -20,3 +20,6 @@ reports/
 *.swp
 .DS_Store
 Thumbs.db
+
+# Bootstrap secrets (Docker Hub, GitHub, Vault, API key). Never commit.
+.secrets.local
