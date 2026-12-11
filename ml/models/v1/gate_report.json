@@ -1,0 +1,25 @@
+{
+  "version": "v1",
+  "evaluated_at": "2026-12-11T21:52:46Z",
+  "gate_set": {
+    "name": "R",
+    "rows": 5839
+  },
+  "gates": [
+    {
+      "name": "pr_auc_floor",
+      "dataset": "R",
+      "value": 0.9995,
+      "threshold": 0.97,
+      "passed": true
+    },
+    {
+      "name": "recall_floor",
+      "dataset": "R",
+      "value": 0.9993,
+      "threshold": 0.97,
+      "passed": true
+    }
+  ],
+  "decision": "passed"
+}
