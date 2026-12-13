@@ -1,0 +1,9 @@
+# One-time platform checks and setup on the demo laptop (run by Harjot, not by Jenkins).
+#   cd ansible && ansible-playbook playbooks/bootstrap.yml
+# The monitoring role (ELK, index template, Kibana dashboard) is added in CP4.
+- name: Bootstrap the fraud platform
+  hosts: localhost
+  gather_facts: false
+  roles:
+    - docker
+    - kubernetes

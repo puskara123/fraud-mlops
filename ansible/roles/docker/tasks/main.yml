@@ -1,0 +1,15 @@
+- name: Docker daemon is reachable
+  command: docker info --format '{{ "{{" }}.ServerVersion{{ "}}" }}'
+  register: docker_info
+  changed_when: false
+
+- name: Show Docker version
+  debug:
+    msg: "Docker Engine {{ docker_info.stdout }}"
+
+- name: Docker Hub is reachable
+  uri:
+    url: https://hub.docker.com
+    method: HEAD
+    status_code: [200, 301, 302]
+  changed_when: false

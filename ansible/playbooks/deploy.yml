@@ -1,0 +1,12 @@
+# Deploys one image tag of fraud-api to the kind cluster. Run by the Jenkins Deploy stage:
+#   cd ansible && ansible-playbook playbooks/deploy.yml -e image_repo=<user>/fraud-api -e image_tag=<tag>
+# API_KEY must be in the environment (Jenkins reads it from Vault).
+# `--tags policy` updates only the policy ConfigMap (Tier 3 policy-only path).
+- name: Deploy fraud-api
+  hosts: localhost
+  gather_facts: false
+  vars:
+    kubernetes_assert_only: true
+  roles:
+    - kubernetes
+    - application

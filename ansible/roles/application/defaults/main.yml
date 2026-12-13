@@ -1,0 +1,7 @@
+image_repo: ""          # <dockerhub-user>/fraud-api, passed by Jenkins
+image_tag: ""           # <BUILD_NUMBER>-<sha7>, passed by Jenkins; never "latest"
+repo_root: "{{ playbook_dir }}/../.."
+kube_context: kind-fraud
+namespace: fraud
+node_port: 30080
+enable_hpa: false       # switched on in CP4

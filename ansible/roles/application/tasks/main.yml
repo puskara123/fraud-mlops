@@ -1,0 +1,82 @@
+- name: Required inputs are set
+  assert:
+    that:
+      - image_repo | length > 0
+      - image_tag | length > 0
+      - image_tag != 'latest'
+      - lookup('env', 'API_KEY') | length > 0
+    fail_msg: "Pass -e image_repo=... -e image_tag=... and export API_KEY"
+    quiet: true
+
+# Decision D6: pods reach Logstash on the host through the kind network gateway.
+- name: Read kind network
+  command: docker network inspect kind
+  register: kind_net
+  changed_when: false
+
+- name: IPv4 gateway of the kind network
+  set_fact:
+    kind_gateway: "{{ (kind_net.stdout | from_json)[0].IPAM.Config | map(attribute='Gateway') | select('match', '^[0-9.]+$') | first }}"
+
+- name: ConfigMap fraud-config
+  kubernetes.core.k8s:
+    context: "{{ kube_context }}"
+    apply: true
+    definition:
+      apiVersion: v1
+      kind: ConfigMap
+      metadata: {name: fraud-config, namespace: "{{ namespace }}"}
+      data:
+        LOGSTASH_HOST: "{{ kind_gateway }}"
+        LOGSTASH_PORT: "5000"
+        POLICY_PATH: /etc/fraud/policy.yaml
+        LOG_LEVEL: INFO
+        POLICY_POLL_SECONDS: "5"
+
+- name: ConfigMap fraud-policy
+  kubernetes.core.k8s:
+    context: "{{ kube_context }}"
+    apply: true
+    definition:
+      apiVersion: v1
+      kind: ConfigMap
+      metadata: {name: fraud-policy, namespace: "{{ namespace }}"}
+      data:
+        policy.yaml: "{{ lookup('file', repo_root + '/policy/policy.yaml') }}"
+  tags: [policy]
+
+- name: Secret fraud-api-secret
+  kubernetes.core.k8s:
+    context: "{{ kube_context }}"
+    apply: true
+    definition:
+      apiVersion: v1
+      kind: Secret
+      type: Opaque
+      metadata: {name: fraud-api-secret, namespace: "{{ namespace }}"}
+      stringData:
+        API_KEY: "{{ lookup('env', 'API_KEY') }}"
+  no_log: true
+
+- name: Deployment fraud-api
+  kubernetes.core.k8s:
+    context: "{{ kube_context }}"
+    apply: true
+    definition: "{{ lookup('template', 'deployment.yaml.j2') | from_yaml }}"
+
+- name: Service fraud-api (NodePort {{ node_port }} -> localhost:8000)
+  kubernetes.core.k8s:
+    context: "{{ kube_context }}"
+    apply: true
+    definition: "{{ lookup('template', 'service.yaml.j2') | from_yaml }}"
+
+- name: HorizontalPodAutoscaler fraud-api (CP4)
+  kubernetes.core.k8s:
+    context: "{{ kube_context }}"
+    apply: true
+    definition: "{{ lookup('template', 'hpa.yaml.j2') | from_yaml }}"
+  when: enable_hpa | bool
+
+- name: Wait for the rollout
+  command: kubectl --context {{ kube_context }} -n {{ namespace }} rollout status deployment/fraud-api --timeout=180s
+  changed_when: false
