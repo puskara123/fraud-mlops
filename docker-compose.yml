@@ -64,5 +64,18 @@ services:
     depends_on: {elasticsearch: {condition: service_healthy}}
     restart: unless-stopped
 
+  # ---- API dev container (CP2, Pushkar). Start: docker compose --profile dev up --build ----
+  api-dev:
+    profiles: ["dev"]
+    build: .
+    ports: ["8001:8000"]
+    environment:
+      API_KEY: dev-key
+      BUILD_TAG: dev
+      LOGSTASH_HOST: logstash
+      LOGSTASH_PORT: "5000"
+    volumes:
+      - ./policy:/etc/fraud:ro
+
 volumes:
   esdata: {}

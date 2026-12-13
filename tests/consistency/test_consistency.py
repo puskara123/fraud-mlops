@@ -42,3 +42,24 @@ def test_batch_and_row_by_row_scores_match():
         ]
     )
     assert np.max(np.abs(batch - single)) < 1e-6
+
+
+def test_api_scoring_path_matches_batch():
+    """Path 3: the API's own scoring function (app.decision.score_request), one request at a time."""
+    from app.decision import ScoreRequest, score_request
+    from app.model_store import load_champion
+    from app.policy import parse
+
+    model = load_champion(MODELS)
+    policy = parse((REPO / "policy" / "policy.yaml").read_bytes())
+    rows = pd.read_csv(FIXTURE, dtype={"txn_id": str, "name_orig": str, "name_dest": str, "type": str})
+    cols = {k: rows[k].to_numpy() for k in INPUT_KEYS}
+    batch = model.booster.predict(xgb.DMatrix(build_features(cols), feature_names=FEATURE_NAMES))
+    api = np.array(
+        [
+            score_request(ScoreRequest(**r), model, policy).response["fraud_probability"]
+            for r in rows.drop(columns="is_fraud").to_dict("records")
+        ]
+    )
+    # The API rounds probabilities to 6 dp (at most 5e-7 off).
+    assert np.max(np.abs(batch - api)) < 1e-6

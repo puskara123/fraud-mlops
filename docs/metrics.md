@@ -53,3 +53,12 @@ The model separates these with `drains_origin` and `amount_to_balance_ratio` (an
 
 - Training rows (seed 1 sample): 611,186; training time 3.4 s; 6 trees.
 - `model.json` size: 24 KB; XGBoost 3.4.1.
+
+## API latency
+
+Measured by `python scripts/api_latency.py` over the 1,000 fixture rows, one request at a time, in-process (FastAPI TestClient) on x86_64 with Python 3.12.13.
+
+| Milliseconds | p50 | p95 | p99 |
+| --- | ---: | ---: | ---: |
+| `latency_ms` (features, rules, model, reasons) | 1.07 | 1.40 | 1.61 |
+| Full request through the app | 3.48 | 4.19 | 4.66 |
