@@ -2,14 +2,14 @@
 # Hot-reloaded by the app from the fraud-policy ConfigMap; a commit that changes only this
 # directory takes the policy-only path in Jenkins (no image build, no pod restart).
 # Bump `version` on every change.
-version: p1
+version: p2
 
 thresholds:
-  # Placeholder values for the fixture model; CP1 replaces them with thresholds from the
-  # validation precision-recall curve and sets model_version to v1.
-  model_version: fixture
-  review: 0.5
-  decline: 0.9
+  # Chosen on the validation precision-recall curve for model_version. Written by
+  # ml/train_champion.py (v1) and ml/promote.py (later versions); do not edit by hand.
+  model_version: v1
+  review: 0.4942
+  decline: 0.4942
 
 # Payees (name_dest) whose transactions are always declined.
 blocklist: []

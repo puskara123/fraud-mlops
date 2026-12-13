@@ -132,3 +132,29 @@ def gate_set_r(test_df: pd.DataFrame) -> pd.DataFrame:
     frauds = test_df[test_df["is_fraud"] == 1]
     others = test_df[test_df["is_fraud"] == 0].sample(frac=R_NONFRAUD_FRAC, random_state=R_SEED)
     return pd.concat([frauds, others]).sort_index()
+
+
+# Columns of a ScoreRequest (contracts/api.schema.json), used by the consistency fixture.
+SCORE_REQUEST_FIELDS = [c for c in COLUMNS if c != "is_fraud"]
+FIXTURE_ROWS = 1000
+FIXTURE_SEED = 11
+FIXTURE_FRAUDS = 50
+FIXTURE_PER_TYPE = 20
+
+
+def consistency_fixture(val_df: pd.DataFrame) -> pd.DataFrame:
+    """1,000 validation rows (seed 11) for tests: up to 50 frauds, at least 20 non-frauds of each
+    transaction type where available, the rest random. ScoreRequest fields plus is_fraud."""
+    rng = np.random.default_rng(FIXTURE_SEED)
+
+    def take(frame: pd.DataFrame, n: int) -> pd.Index:
+        return frame.index if len(frame) <= n else pd.Index(rng.choice(frame.index, n, replace=False))
+
+    chosen = take(val_df[val_df["is_fraud"] == 1], FIXTURE_FRAUDS)
+    others = val_df[val_df["is_fraud"] == 0]
+    for t in sorted(others["type"].unique()):
+        chosen = chosen.union(take(others[others["type"] == t], FIXTURE_PER_TYPE))
+    rest = val_df.index.difference(chosen)
+    need = max(FIXTURE_ROWS - len(chosen), 0)
+    chosen = chosen.union(pd.Index(rng.choice(rest, min(need, len(rest)), replace=False)))
+    return val_df.loc[chosen.sort_values(), SCORE_REQUEST_FIELDS + ["is_fraud"]].reset_index(drop=True)

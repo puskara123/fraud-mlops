@@ -1,2 +1,16 @@
-# Placeholder so the Dockerfile COPY succeeds. Reason texts arrive in CP1 (P1.9).
-{}
+# Reason code -> plain text shown with a decision. One per reason_code in contracts/features.json.
+# Plain and non-accusatory; at most 80 characters each.
+TYPE_CASH_IN: "Transaction type is a cash deposit"
+TYPE_CASH_OUT: "Transaction type is a cash withdrawal"
+TYPE_DEBIT: "Transaction type is a debit"
+TYPE_PAYMENT: "Transaction type is a merchant payment"
+TYPE_TRANSFER: "Transaction type is a transfer to another account"
+AMOUNT: "Transaction amount is unusual"
+SENDER_BALANCE: "Sender's balance before the payment is unusual"
+PAYEE_BALANCE: "Payee's balance before the payment is unusual"
+HOUR_OF_DAY: "Time of day is unusual for this activity"
+AMOUNT_VS_BALANCE: "Amount is large compared with the sender's balance"
+DRAINS_ORIGIN: "Payment empties the sender's balance"
+SENDER_EMPTY: "Sender account had a zero balance"
+PAYEE_EMPTY: "Payee account had a zero balance"
+MERCHANT_PAYEE: "Payee is a merchant account"

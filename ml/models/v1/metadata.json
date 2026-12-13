@@ -1,0 +1,42 @@
+{
+  "version": "v1",
+  "created_at": "2026-12-11T21:52:46Z",
+  "git_sha": "f2ac4c739ebf27d7f5cff11205f409a0da730e0c",
+  "xgboost_version": "3.4.1",
+  "feature_names": [
+    "type_CASH_IN",
+    "type_CASH_OUT",
+    "type_DEBIT",
+    "type_PAYMENT",
+    "type_TRANSFER",
+    "amount",
+    "old_balance_orig",
+    "old_balance_dest",
+    "hour",
+    "amount_to_balance_ratio",
+    "drains_origin",
+    "orig_zero_balance",
+    "dest_zero_balance",
+    "dest_is_merchant"
+  ],
+  "training_data": {
+    "paysim_step_max": 500,
+    "feedback_window": null
+  },
+  "seeds": [
+    1,
+    2,
+    3,
+    4,
+    5
+  ],
+  "metrics": {
+    "val_pr_auc": 1.0,
+    "val_recall_at_decline": 1.0,
+    "val_review_rate": 0.006705
+  },
+  "recommended_thresholds": {
+    "review": 0.4942,
+    "decline": 0.4942
+  }
+}

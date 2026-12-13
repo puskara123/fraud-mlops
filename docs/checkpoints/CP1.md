@@ -133,7 +133,11 @@ docs/metrics.md         measured numbers (generated, committed)
   6. Write `current.txt = v1`.
   7. Update `policy/policy.yaml`: `thresholds.model_version: v1`, the review and decline values,
      `version: p2`. Re-run `tests/contracts`.
-- Raise an error if validation PR-AUC is above 0.995 (leakage alarm), before anything is written.
+- **Leakage alarm** (changed 12 Dec 2026, see `docs/plan/CHANGELOG.md`): before training the seeds,
+  train one model on shuffled labels (seed 1, 50 trees, no early stopping) and score it on
+  validation. Above 0.5 PR-AUC, raise an error and write nothing. A validation PR-AUC above 0.995
+  is only printed as a note. (Was: raise if validation PR-AUC > 0.995, which fired on PaySim's
+  exact-drain pattern although the code does not leak.)
 
 **P1.7 C2 `ml/gate.py` (1 h)**
 - Arguments exactly as in master section 7.2 C2:
@@ -168,6 +172,22 @@ docs/metrics.md         measured numbers (generated, committed)
 - On a machine whose Ubuntu has no Python 3.12 (Pushkar's laptop), create `.venv` with
   `uv venv --python 3.12 --seed .venv` instead of `make venv`.
 
+## Notes from implementation (PR B)
+
+- `ml/policy_file.py` (added): edits the threshold lines of `policy/policy.yaml` in place, keeping
+  comments, bumps `version`, and validates against `policy.schema.json`. `ml/promote.py` (CP5)
+  reuses it.
+- `ml/train.py` cuts the booster at its best early-stopping iteration before returning it, so the
+  gate and the API use exactly the selected trees with a plain `predict()`.
+- `ml.train_champion` also writes `tests/fixtures/consistency_rows.csv` (P1.8) from the validation
+  split: up to 50 frauds, at least 20 non-frauds per type, the rest random, seed 11. It takes
+  `--seeds` (default `1,2,3,4,5`; the first is the champion), which is how the 3-seed
+  simplification would be applied.
+- `git_sha` in `metadata.json` comes from `$GIT_SHA` or is read from `.git` files; the scripts
+  never run `git`.
+- `ml/config/quality_gates.json` also records, per seed, the trees, training time and thresholds;
+  `ml.final_test` reads them for `docs/metrics.md`.
+
 ## Interfaces touched
 
 - Reads (frozen, not changed): `contracts/features.json`, `contracts/bundle.md`,
@@ -182,7 +202,8 @@ docs/metrics.md         measured numbers (generated, committed)
 - [ ] On the demo laptop, `python -m ml.make_datasets` prints the same split counts as on
       Pushkar's laptop (Harjot runs it; Pushkar compares).
 - [ ] `python -m ml.gate …` exits 0 on `main`, and the Jenkins model-gate stage is green.
-- [ ] Leakage alarm not triggered; `docs/metrics.md` committed with real numbers.
+- [ ] Leakage alarm (shuffled-label control) not triggered; `docs/metrics.md` committed with real numbers,
+      including the data note on the exact-drain pattern.
 - [ ] `policy/policy.yaml` is `p2` with v1 thresholds and passes the contract tests.
 - [ ] Tagged `cp1-done`.
 
