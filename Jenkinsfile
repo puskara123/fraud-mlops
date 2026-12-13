@@ -13,7 +13,7 @@ pipeline {
     timeout(time: 30, unit: 'MINUTES')
   }
   environment {
-    DOCKERHUB_USER = 'CHANGE_ME'                       // Docker Hub username (not a secret)
+    DOCKERHUB_USER = 'harjotsingh12312'                // Docker Hub username (not a secret)
     IMAGE_REPO     = "${DOCKERHUB_USER}/fraud-api"
     FRAUD_DATA_DIR = '/srv/fraud-data'
     KUBECONFIG     = '/var/lib/jenkins/.kube/config'
