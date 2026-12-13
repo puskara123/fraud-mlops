@@ -9,7 +9,7 @@ import yaml
 from jsonschema import Draft202012Validator
 
 REPO = Path(__file__).resolve().parents[2]
-API_KEY = "test-key-0123456789"
+API_KEY = "test-key-0123456789"  # gitleaks:allow (test-only key)
 HEADERS = {"X-API-Key": API_KEY}
 API_SCHEMA = json.loads((REPO / "contracts" / "api.schema.json").read_text())
 LOG_SCHEMA = json.loads((REPO / "contracts" / "log_event.schema.json").read_text())
