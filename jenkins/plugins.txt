@@ -1,4 +1,5 @@
-# Jenkins plugins for the fraud-api pipeline (install through Manage Jenkins -> Plugins).
+# Jenkins plugins for the fraud-api pipeline. Installed by scripts/jenkins_setup.sh
+# (jenkins-plugin-manager resolves dependencies; latest compatible versions).
 git
 github
 workflow-aggregator
@@ -10,6 +11,8 @@ timestamper
 ansicolor
 ws-cleanup
 pipeline-utility-steps
+configuration-as-code
+job-dsl
 
 # CLI tools used by pipeline stages (binaries in /usr/local/bin, not plugins)
 # gitleaks v8.30.1

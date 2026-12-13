@@ -1,0 +1,56 @@
+# Jenkins Configuration as Code for the demo laptop (applied by scripts/jenkins_setup.sh).
+# ${...} values come from /etc/jenkins/fraud-casc.env (root:jenkins 640), never from Git.
+jenkins:
+  systemMessage: "fraud-mlops delivery platform (demo laptop)"
+  numExecutors: 2
+  securityRealm:
+    local:
+      allowsSignup: false
+      users:
+        - id: admin
+          name: Admin
+          password: "${JENKINS_ADMIN_PASSWORD}"
+  authorizationStrategy:
+    loggedInUsersCanDoAnything:
+      allowAnonymousRead: false
+
+unclassified:
+  location:
+    url: "https://drilling-dart-parabola.ngrok-free.dev/"
+  hashicorpVault:
+    configuration:
+      vaultUrl: "http://127.0.0.1:8200"
+      vaultCredentialId: vault-approle
+      engineVersion: 2
+      timeout: 60
+
+# The only credential Jenkins stores: the Vault AppRole. Every other secret is read from Vault.
+credentials:
+  system:
+    domainCredentials:
+      - credentials:
+          - vaultAppRoleCredential:
+              scope: GLOBAL
+              id: vault-approle
+              description: "Vault AppRole 'jenkins' (read-only secret/ci, secret/app)"
+              roleId: "${JENKINS_ROLE_ID}"
+              secretId: "${JENKINS_SECRET_ID}"
+              path: approle
+
+jobs:
+  - script: |
+      pipelineJob('fraud-api') {
+        description('Main delivery pipeline: lint, secret scan, tests, model gate, build, Trivy, push, deploy, smoke, rollback')
+        definition {
+          cpsScm {
+            scm {
+              git {
+                remote { url('https://github.com/puskara123/fraud-mlops.git') }
+                branch('*/main')
+              }
+            }
+            scriptPath('Jenkinsfile')
+            lightweight(true)
+          }
+        }
+      }
