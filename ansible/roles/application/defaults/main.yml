@@ -4,4 +4,4 @@ repo_root: "{{ playbook_dir }}/../.."
 kube_context: kind-fraud
 namespace: fraud
 node_port: 30080
-enable_hpa: false       # switched on in CP4
+enable_hpa: true        # HPA owns replicas (2-6, CPU 60%)
