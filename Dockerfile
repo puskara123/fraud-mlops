@@ -4,6 +4,9 @@ COPY requirements.txt .
 RUN pip install --no-cache-dir --prefix=/install -r requirements.txt
 
 FROM python:3.12-slim
+# Changing APT_REFRESH (the pipeline passes the build date) re-runs the OS upgrade
+# layer so security fixes are picked up instead of a stale cached layer.
+ARG APT_REFRESH=0
 RUN apt-get update && apt-get upgrade -y \
     && apt-get install -y --no-install-recommends libgomp1 \
     && rm -rf /var/lib/apt/lists/*
