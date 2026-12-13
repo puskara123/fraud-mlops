@@ -47,7 +47,7 @@ pipeline {
       }
     }
     stage('Build image') {
-      steps { sh 'docker build --build-arg BUILD_TAG=$IMAGE_TAG -t $IMAGE_REPO:$IMAGE_TAG .' }
+      steps { sh 'docker build --pull --build-arg BUILD_TAG=$IMAGE_TAG --build-arg APT_REFRESH=$(date +%F) -t $IMAGE_REPO:$IMAGE_TAG .' }
     }
     stage('Trivy') {
       steps {
