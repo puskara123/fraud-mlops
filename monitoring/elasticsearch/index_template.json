@@ -1,0 +1,46 @@
+{
+  "index_patterns": ["fraud-logs-*"],
+  "priority": 200,
+  "template": {
+    "settings": {"number_of_shards": 1, "number_of_replicas": 0},
+    "mappings": {
+      "dynamic_templates": [
+        {"features_as_float": {"path_match": "features.*", "mapping": {"type": "float"}}}
+      ],
+      "properties": {
+        "@timestamp": {"type": "date"},
+        "ts": {"type": "date"},
+        "event_type": {"type": "keyword"},
+        "service": {"type": "keyword"},
+        "level": {"type": "keyword"},
+        "pod": {"type": "keyword"},
+        "build_tag": {"type": "keyword"},
+        "txn_id": {"type": "keyword"},
+        "model_version": {"type": "keyword"},
+        "policy_version": {"type": "keyword"},
+        "challenger_version": {"type": "keyword"},
+        "decision": {"type": "keyword"},
+        "rule_hit": {"type": "keyword"},
+        "reasons": {"type": "keyword"},
+        "txn_type": {"type": "keyword"},
+        "feature": {"type": "keyword"},
+        "run_id": {"type": "keyword"},
+        "action": {"type": "keyword"},
+        "role": {"type": "keyword"},
+        "previous_version": {"type": "keyword"},
+        "fraud_probability": {"type": "float"},
+        "latency_ms": {"type": "float"},
+        "psi": {"type": "float"},
+        "ks_stat": {"type": "float"},
+        "ks_pvalue": {"type": "float"},
+        "rows": {"type": "integer"},
+        "agrees": {"type": "boolean"},
+        "is_fraud": {"type": "boolean"},
+        "alert": {"type": "boolean"},
+        "details": {"type": "text"},
+        "error": {"type": "text"},
+        "message": {"type": "text"}
+      }
+    }
+  }
+}

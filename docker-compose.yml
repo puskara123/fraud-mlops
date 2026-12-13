@@ -20,3 +20,49 @@ services:
       interval: 3s
       retries: 20
     restart: unless-stopped
+
+  # ---- ELK (CP4). Start: docker compose --profile elk up -d ----
+  elasticsearch:
+    profiles: ["elk"]
+    image: docker.elastic.co/elasticsearch/elasticsearch:8.19.24
+    container_name: fraud-elasticsearch
+    environment:
+      discovery.type: single-node
+      xpack.security.enabled: "false"
+      ES_JAVA_OPTS: -Xms1g -Xmx1g
+    ports: ["127.0.0.1:9200:9200"]
+    volumes: [esdata:/usr/share/elasticsearch/data]
+    mem_limit: 2g
+    healthcheck:
+      test: ["CMD-SHELL", "curl -s localhost:9200/_cluster/health | grep -qv '\"status\":\"red\"'"]
+      interval: 10s
+      retries: 30
+    restart: unless-stopped
+
+  logstash:
+    profiles: ["elk"]
+    image: docker.elastic.co/logstash/logstash:8.19.24
+    container_name: fraud-logstash
+    environment:
+      LS_JAVA_OPTS: -Xms512m -Xmx512m
+      XPACK_MONITORING_ENABLED: "false"
+    # Bound on all interfaces: pods reach it through the kind network gateway (decision D6).
+    ports: ["5000:5000"]
+    volumes: [./monitoring/logstash/pipeline:/usr/share/logstash/pipeline:ro]
+    mem_limit: 1g
+    depends_on: {elasticsearch: {condition: service_healthy}}
+    restart: unless-stopped
+
+  kibana:
+    profiles: ["elk"]
+    image: docker.elastic.co/kibana/kibana:8.19.24
+    container_name: fraud-kibana
+    environment:
+      ELASTICSEARCH_HOSTS: '["http://elasticsearch:9200"]'
+    ports: ["127.0.0.1:5601:5601"]
+    mem_limit: 1g
+    depends_on: {elasticsearch: {condition: service_healthy}}
+    restart: unless-stopped
+
+volumes:
+  esdata: {}
