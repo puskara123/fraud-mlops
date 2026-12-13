@@ -18,7 +18,7 @@ pipeline {
     FRAUD_DATA_DIR = '/srv/fraud-data'
     KUBECONFIG     = '/var/lib/jenkins/.kube/config'
     KUBE_CONTEXT   = 'kind-fraud'
-    SMOKE_SCORE    = '0'                               // set to '1' at I1 (real API)
+    SMOKE_SCORE    = '1'                               // real API merged (I1): smoke also scores a transaction
   }
   stages {
     stage('Checkout') {
