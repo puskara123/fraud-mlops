@@ -35,7 +35,9 @@ pipeline {
     stage('Retrain and gates') {
       steps {
         script {
-          def rc = sh(returnStatus: true, script: '''set -o pipefail
+          // bash, not Jenkins' default /bin/sh (dash): pipefail keeps retrain's exit code through tee
+          def rc = sh(returnStatus: true, script: '''#!/bin/bash
+            set -o pipefail
             $VENV/bin/python -m ml.retrain --data-dir $FRAUD_DATA_DIR --since "$SINCE" \
               --es-url $ES_URL --report reports/gate_report.json | tee reports/retrain.out''')
           env.RETRAIN_RC = "${rc}"
