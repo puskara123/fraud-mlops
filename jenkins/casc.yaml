@@ -65,3 +65,45 @@ jobs:
           }
         }
       }
+
+      // CP5 lifecycle jobs. Triggers and parameters are repeated here for the same reason as above.
+      pipelineJob('fraud-monitor') {
+        description('Drift check (C4) every 10 minutes; starts fraud-retrain on an alert')
+        parameters {
+          stringParam('MIN_ROWS', '5000', 'Minimum scored rows in the window (demo: 2000)')
+          stringParam('WINDOW_MINUTES', '30', 'Look-back window in minutes (demo: 10)')
+        }
+        properties {
+          pipelineTriggers { triggers { cron { spec('H/10 * * * *') } } }
+        }
+        definition {
+          cpsScm {
+            scm {
+              git {
+                remote { url('https://github.com/puskara123/fraud-mlops.git') }
+                branch('*/main')
+              }
+            }
+            scriptPath('jenkins/Jenkinsfile.monitor')
+            lightweight(true)
+          }
+        }
+      }
+      pipelineJob('fraud-retrain') {
+        description('Gated retrain (C5) and promotion (C6) through Git; started by fraud-monitor')
+        parameters {
+          stringParam('SINCE', '', 'ISO 8601 UTC start of the drift window (set by fraud-monitor)')
+        }
+        definition {
+          cpsScm {
+            scm {
+              git {
+                remote { url('https://github.com/puskara123/fraud-mlops.git') }
+                branch('*/main')
+              }
+            }
+            scriptPath('jenkins/Jenkinsfile.retrain')
+            lightweight(true)
+          }
+        }
+      }
