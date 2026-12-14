@@ -1,0 +1,58 @@
+// fraud-monitor (CP5, C4): drift check on the recently scored traffic in Elasticsearch.
+// Exit 0: no alert (the JSON status says why: ok, insufficient_rows or cooldown).
+// Exit 10: drift alert -> start fraud-retrain with SINCE = the start of the drift window.
+// Exit 2: error -> the build fails. The 30-minute cooldown lives in $FRAUD_DATA_DIR/state/monitor.json.
+pipeline {
+  agent any
+  triggers { cron('H/10 * * * *') }
+  options {
+    disableConcurrentBuilds()
+    timestamps()
+    ansiColor('xterm')
+    timeout(time: 10, unit: 'MINUTES')
+    buildDiscarder(logRotator(numToKeepStr: '100'))
+  }
+  parameters {
+    string(name: 'MIN_ROWS', defaultValue: '5000', description: 'Minimum scored rows in the window (demo: 2000)')
+    string(name: 'WINDOW_MINUTES', defaultValue: '30', description: 'Look-back window in minutes (demo: 10)')
+  }
+  environment {
+    FRAUD_DATA_DIR = '/srv/fraud-data'
+    ES_URL         = 'http://localhost:9200'
+  }
+  stages {
+    stage('Checkout') {
+      steps {
+        checkout scm
+        script { env.VENV = sh(returnStdout: true, script: 'scripts/ci_venv.sh').trim() }
+        sh 'mkdir -p reports'
+      }
+    }
+    stage('Drift check') {
+      steps {
+        script {
+          def rc = sh(returnStatus: true, script: '''$VENV/bin/python -m drift_detection.run --es-url $ES_URL \
+              --window-minutes $WINDOW_MINUTES --min-rows $MIN_ROWS --out reports/drift.json''')
+          def report = fileExists('reports/drift.json') ? readJSON(file: 'reports/drift.json') : [:]
+          currentBuild.description = "${report.status ?: 'error'}: ${report.rows ?: 0} rows"
+          if (report.signals) {
+            report.signals.each { name, s -> echo "PSI ${name}: ${s.psi}" }
+          }
+          if (rc == 10) {
+            currentBuild.description = "ALERT on ${report.alerting_signals}: ${report.rows} rows"
+            echo "Drift alert; starting fraud-retrain with SINCE=${report.since}"
+            build job: 'fraud-retrain', parameters: [string(name: 'SINCE', value: report.since)], wait: false
+          } else if (rc != 0) {
+            error("drift check failed (exit ${rc})")
+          }
+        }
+      }
+    }
+  }
+  post {
+    always {
+      archiveArtifacts artifacts: 'reports/**', allowEmptyArchive: true
+      cleanWs()
+    }
+  }
+}

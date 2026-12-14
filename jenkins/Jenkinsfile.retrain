@@ -1,0 +1,88 @@
+// fraud-retrain (CP5, C5 + C6): retrain on the labelled feedback since SINCE, run both gate sets,
+// and on a pass commit the new bundle ([retrain]) and its promotion ([promote]) and push them to
+// main. The push triggers fraud-api, which tests, builds and deploys the new champion.
+// Exit 1 from the gates (rejected): UNSTABLE, the gate report is archived, nothing is committed.
+def vaultCfg = [vaultUrl: 'http://127.0.0.1:8200', vaultCredentialId: 'vault-approle', engineVersion: 2]
+def ghToken  = [[path: 'secret/ci/github', secretValues: [[envVar: 'GH_TOKEN', vaultKey: 'token']]]]
+
+pipeline {
+  agent any
+  options {
+    disableConcurrentBuilds()
+    timestamps()
+    ansiColor('xterm')
+    timeout(time: 30, unit: 'MINUTES')
+    buildDiscarder(logRotator(numToKeepStr: '50'))
+  }
+  parameters {
+    string(name: 'SINCE', defaultValue: '', description: 'ISO 8601 UTC start of the drift window (set by fraud-monitor)')
+  }
+  environment {
+    FRAUD_DATA_DIR = '/srv/fraud-data'
+    ES_URL         = 'http://localhost:9200'
+    REPO_URL       = 'https://github.com/puskara123/fraud-mlops.git'
+  }
+  stages {
+    stage('Checkout') {
+      steps {
+        script { if (!params.SINCE?.trim()) { error('SINCE is required (ISO 8601 UTC, e.g. 2026-12-14T10:00:00Z)') } }
+        checkout scm
+        sh 'git checkout -B main origin/main'   // commits need a branch, not a detached HEAD
+        script { env.VENV = sh(returnStdout: true, script: 'scripts/ci_venv.sh').trim() }
+        sh 'mkdir -p reports'
+      }
+    }
+    stage('Retrain and gates') {
+      steps {
+        script {
+          def rc = sh(returnStatus: true, script: '''set -o pipefail
+            $VENV/bin/python -m ml.retrain --data-dir $FRAUD_DATA_DIR --since "$SINCE" \
+              --es-url $ES_URL --report reports/gate_report.json | tee reports/retrain.out''')
+          env.RETRAIN_RC = "${rc}"
+          if (rc == 1) {
+            currentBuild.result = 'UNSTABLE'
+            currentBuild.description = 'rejected by the gates (see gate_report.json)'
+          } else if (rc != 0) {
+            error("retrain failed (exit ${rc})")
+          }
+        }
+      }
+    }
+    stage('Commit and promote') {
+      when { environment name: 'RETRAIN_RC', value: '0' }
+      steps {
+        sh '''set -e
+          V=$(grep '^NEW_VERSION=' reports/retrain.out | cut -d= -f2)
+          test -n "$V"
+          git config user.name fraud-bot
+          git config user.email fraud-bot@users.noreply.github.com
+          git add "ml/models/$V" "drift_detection/reference/$V.json" ml/models/challenger.txt
+          git commit -m "[retrain] $V: drift-triggered retrain, gates passed (build $BUILD_NUMBER)"
+          $VENV/bin/python -m ml.promote --mode challenger --es-url $ES_URL
+          git add ml/models/current.txt ml/models/challenger.txt policy/policy.yaml
+          git commit -m "[promote] $V: new champion"
+          echo "$V" > reports/new_version.txt
+          git log --oneline -3'''
+        script { currentBuild.description = "passed: ${readFile('reports/new_version.txt').trim()} promoted" }
+      }
+    }
+    stage('Push') {
+      when { environment name: 'RETRAIN_RC', value: '0' }
+      steps {
+        withVault(configuration: vaultCfg, vaultSecrets: ghToken) {
+          // The token reaches git through a credential helper reading the environment, so it never
+          // appears in a URL, a command line or .git/config.
+          sh '''git -c credential.helper= \
+                -c credential.helper='!f() { echo username=x-access-token; echo "password=$GH_TOKEN"; }; f' \
+                push "$REPO_URL" HEAD:main'''
+        }
+      }
+    }
+  }
+  post {
+    always {
+      archiveArtifacts artifacts: 'reports/**', allowEmptyArchive: true
+      cleanWs()
+    }
+  }
+}
