@@ -62,3 +62,65 @@ Measured by `python scripts/api_latency.py` over the 1,000 fixture rows, one req
 | --- | ---: | ---: | ---: |
 | `latency_ms` (features, rules, model, reasons) | 1.07 | 1.40 | 1.61 |
 | Full request through the app | 3.48 | 4.19 | 4.66 |
+
+## Delivery pipeline (Harjot)
+
+Measured on the demo laptop (WSL2 Ubuntu 24.04, 12 GB and 6 vCPU for WSL), Jenkins build #4
+(`4-7493e28`, 13 Dec), the first build of the real API.
+
+| Stage | Seconds |
+| --- | ---: |
+| Checkout (incl. rebuilding the CI virtualenv after `requirements-dev.txt` changed) | 41.4 |
+| Lint, secret scan, tests, consistency, model gate | 11.5 |
+| Build image, Trivy, push to Docker Hub | 19.2 |
+| Deploy (Ansible, rolling update of 2 pods) | 19.8 |
+| Smoke test (`/ready` build tag + one scored transaction) | 4.0 |
+| **Total, push to live** | **99.9** |
+
+With the virtualenv cached (build #3) the checkout takes about 3 s.
+
+- **Zero-downtime rollout:** `scripts/probe.sh` (`/health` every 0.2 s) during build #4:
+  6,285 of 6,285 requests returned 200.
+- **Negative tests:** a committed GitHub-style token fails the Secret scan stage (gitleaks exit 1);
+  an image with fixable HIGH/CRITICAL CVEs fails the Trivy stage (exit 1).
+
+## Autoscaling (HPA, CP4)
+
+Locust festive profile (`LOAD_PROFILE=festive`: ramp to 100 users in 10 s, hold 4 minutes),
+14 Dec. HPA: CPU target 60% of the 200m request, 2–6 replicas, scale-down stabilisation 120 s.
+
+| Measurement | Value |
+| --- | ---: |
+| Load start → HPA decides to scale up | 44 s |
+| Load start → 6 pods Ready | 49 s |
+| Peak replicas | 6 (the maximum) |
+| Load end → back to 2 replicas | 173 s |
+| Requests / failures | 166,375 / 0 |
+| Throughput | 624 req/s |
+| Response time p50 / p95 / p99 (client side, incl. a new TCP connection) | 7 / 56 / 420 ms |
+| Requests per pod (Elasticsearch `score` events) | 25,599 – 31,995 (all 6 pods) |
+
+The first run sent all traffic to the original 2 pods (500m each, at their CPU limit) while the 4
+new pods idled at 2m: Locust kept 100 keep-alive connections open, and Kubernetes balances per
+connection, not per request. The load test now sends `Connection: close`, so every request is an
+independent client; the same run then spread evenly (340–370m on every pod) and throughput rose
+from 377 to 624 req/s with median latency down from 120 ms to 7 ms.
+
+## Logging (ELK, CP4)
+
+- A scored transaction is searchable in Elasticsearch **0.9–1.2 s** after the request (5 samples).
+- After `docker compose --profile elk down -v`, one `ansible-playbook playbooks/bootstrap.yml`
+  run (80 s) restores the index template, the data view and all 13 dashboard objects.
+
+## Memory (during the HPA peak, 6 API pods)
+
+| Component | Memory |
+| --- | ---: |
+| Elasticsearch (limit 2 GiB, heap 1 GiB) | 1.68 GiB |
+| Logstash (limit 1 GiB) | 0.83 GiB |
+| Kibana (limit 1 GiB) | 0.75 GiB |
+| kind node, all pods included | 1.69 GiB |
+| one API pod | 65–134 MiB |
+| Jenkins | 0.60 GiB |
+| Vault | 0.25 GiB |
+| WSL total available while all of the above ran | 6.9 of 11.7 GiB |
