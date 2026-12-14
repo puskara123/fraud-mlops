@@ -9,8 +9,10 @@ import pytest
 
 from tests.api.helpers import (
     API_KEY,
+    CHAMPION,
     HEADERS,
     LOG_VALIDATOR,
+    POLICY_VERSION,
     assert_valid,
     fixture_rows,
     request_body,
@@ -48,9 +50,9 @@ def test_health_ready_home(make_client):
         body = r.json()
         assert_valid("ReadyResponse", body)
         assert body["status"] == "ready" and body["build_tag"] == "test-build-1"
-        assert body["model_version"] == "v1" and body["policy_version"] == "p2"
+        assert body["model_version"] == CHAMPION and body["policy_version"] == POLICY_VERSION
         home = c.get("/").text
-        assert "test-build-1" in home and "Fraud Decisioning Platform" in home and "v1" in home
+        assert "test-build-1" in home and "Fraud Decisioning Platform" in home and CHAMPION in home
 
 
 def test_not_ready_when_bundle_missing(make_client, tmp_path):
@@ -78,7 +80,7 @@ def test_bad_policy_at_startup_then_fixed_without_restart(make_client, policy_pa
     with make_client() as c:
         assert c.get("/ready").status_code == 503
         failed = [e for e in events if e["event_type"] == "policy_reload_failed"]
-        assert failed and failed[0]["policy_version"] == "p2"
+        assert failed and failed[0]["policy_version"] == POLICY_VERSION
         write_policy(policy_path)
         assert wait_until(lambda: c.get("/ready").status_code == 200)
 
@@ -140,7 +142,7 @@ def test_responses_match_schema(make_client):
 def test_blocklist_declines_even_when_model_approves(make_client, policy_path):
     with make_client() as c:
         row, before = approved_row(c)
-    write_policy(policy_path, version="p3", blocklist=[{"payee": row["name_dest"], "reason": "test"}])
+    write_policy(policy_path, version="p98", blocklist=[{"payee": row["name_dest"], "reason": "test"}])
     with make_client() as c:
         body = score(c, row).json()
     assert before["decision"] == "approve"
@@ -178,7 +180,7 @@ def test_policy_view(make_client):
     with make_client() as c:
         body = c.get("/v1/policy", headers=HEADERS).json()
     assert_valid("PolicyView", body)
-    assert body["policy_version"] == "p2" and body["blocklist_size"] == 0
+    assert body["policy_version"] == POLICY_VERSION and body["blocklist_size"] == 0
 
 
 def test_hot_reload_and_rejected_policy(make_client, policy_path, events):
@@ -196,7 +198,9 @@ def test_hot_reload_and_rejected_policy(make_client, policy_path, events):
         assert time.monotonic() - start < 10
         after = score(c, row).json()
         assert after["decision"] == "decline" and after["policy_version"] == "p99"
-        assert any(e["event_type"] == "policy_reload" and e["previous_version"] == "p2" for e in events)
+        assert any(
+            e["event_type"] == "policy_reload" and e["previous_version"] == POLICY_VERSION for e in events
+        )
 
         write_policy(policy_path, version="p100", review=0.9, decline=0.1)
         assert wait_until(lambda: any(e["event_type"] == "policy_reload_failed" for e in events))
