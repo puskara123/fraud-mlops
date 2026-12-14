@@ -32,6 +32,10 @@ def _load_rows() -> list[dict]:
 
 
 ROWS = _load_rows()
+# A new TCP connection per request, like independent clients. Kubernetes balances per
+# connection, so with keep-alive every user would stay pinned to the pods that existed
+# when it connected, and pods added by the HPA would get no traffic.
+HEADERS = {"X-API-Key": API_KEY, "Connection": "close"}
 
 
 class FraudApiUser(FastHttpUser):
@@ -41,7 +45,7 @@ class FraudApiUser(FastHttpUser):
     def score(self) -> None:
         row = dict(ROWS[_index()])
         row["txn_id"] = f"load-{uuid.uuid4().hex[:20]}"
-        self.client.post("/v1/score", json=row, headers={"X-API-Key": API_KEY}, name="/v1/score")
+        self.client.post("/v1/score", json=row, headers=HEADERS, name="/v1/score")
 
 
 def _index() -> int:

@@ -109,16 +109,16 @@ panel.
 
 ### 5.1 CP4 acceptance
 
-- [ ] Events from the pods appear in `fraud-logs-*` within 10 seconds; all 8 Tier 1 panels show
+- [x] Events from the pods appear in `fraud-logs-*` within 10 seconds; all 8 Tier 1 panels show
       data after a 5-minute simulator or Locust run.
-- [ ] HPA `TARGETS` shows a percentage (not `<unknown>`); under the festive profile replicas go
+- [x] HPA `TARGETS` shows a percentage (not `<unknown>`); under the festive profile replicas go
       above 2, and they return to 2 after the stabilisation window. Requests-by-pod shows the new
       pods.
-- [ ] A fresh Kibana (`docker compose down -v` on ELK, then `bootstrap.yml`) restores the
+- [x] A fresh Kibana (`docker compose down -v` on ELK, then `bootstrap.yml`) restores the
       dashboard from the ndjson file.
-- [ ] Measured and recorded in `docs/metrics.md`: time from load start to the first scale-up, peak
+- [x] Measured and recorded in `docs/metrics.md`: time from load start to the first scale-up, peak
       replicas, and the memory of each component (`docker stats`, `kubectl top pods`).
-- [ ] Tag `cp4-done`.
+- [x] Tag `cp4-done`.
 
 ## Implementation notes (13 Dec 2026)
 
@@ -132,4 +132,5 @@ panel.
   renders all 11 panels (headless screenshot).
 - Measured with ELK + kind + Jenkins running: Elasticsearch 1.6 GiB, Kibana 0.8 GiB, Logstash 0.6 GiB,
   kind node 1.1 GiB, Jenkins 0.56 GiB; 7.1 GiB of 11 GiB still available.
-- Open: Locust scale-up test (needs `load_testing/locustfile.py` from Pushkar).
+- Locust scale-up test done 14 Dec: 2 -> 6 pods in 49 s, back to 2 in 173 s, 166,375 requests, 0 failures; numbers in `docs/metrics.md`.
+- Load test sends `Connection: close` so that new pods receive traffic (Services balance per connection).

@@ -56,7 +56,7 @@ jenkins-kubeconfig:
 
 # Brings the whole platform back after a reboot or `wsl --shutdown`.
 up:
-	set -a; . ./.secrets.local; set +a; docker compose --profile vault up -d
+	set -a; . ./.secrets.local; set +a; docker compose --profile vault --profile elk up -d
 	scripts/vault_bootstrap.sh
 	docker start fraud-control-plane >/dev/null 2>&1 || $(MAKE) cluster
 	sudo systemctl start jenkins
