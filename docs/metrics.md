@@ -124,3 +124,11 @@ from 377 to 624 req/s with median latency down from 120 ms to 7 ms.
 | Jenkins | 0.60 GiB |
 | Vault | 0.25 GiB |
 | WSL total available while all of the above ran | 6.9 of 11.7 GiB |
+
+## Cold start (CP6)
+
+`wsl --shutdown`, then `make up` and ngrok in tmux (14 Dec): Docker, Elasticsearch (green), Kibana,
+Vault (re-bootstrapped with the same AppRole ids, so the Jenkins credential stays valid), Jenkins
+and the kind cluster with both API pods were all serving **49 s** after WSL booted. The HPA reports
+a CPU percentage again about a minute later, once metrics-server has its first samples. The
+commit that added this section was deployed by the pipeline with no manual steps.
