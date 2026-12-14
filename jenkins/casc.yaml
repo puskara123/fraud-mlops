@@ -41,6 +41,17 @@ jobs:
   - script: |
       pipelineJob('fraud-api') {
         description('Main delivery pipeline: lint, secret scan, tests, model gate, build, Trivy, push, deploy, smoke, rollback')
+        // Same triggers as the Jenkinsfile. Declared here too because this job is re-created from
+        // this file on every Jenkins start; without them the job ignores pushes after a restart
+        // until it has been built once by hand.
+        properties {
+          pipelineTriggers {
+            triggers {
+              githubPush()
+              pollSCM { scmpoll_spec('H/5 * * * *') }
+            }
+          }
+        }
         definition {
           cpsScm {
             scm {
