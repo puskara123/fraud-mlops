@@ -132,3 +132,58 @@ Vault (re-bootstrapped with the same AppRole ids, so the Jenkins credential stay
 and the kind cluster with both API pods were all serving **49 s** after WSL booted. The HPA reports
 a CPU percentage again about a minute later, once metrics-server has its first samples. The
 commit that added this section was deployed by the pipeline with no manual steps.
+
+## Model lifecycle (CP5, I2 on the demo laptop, 14–15 Dec)
+
+Traffic came from `scripts/simulate_traffic.py` against the live API (labels posted to
+`/v1/feedback` after the label delay); Jenkins ran every step.
+
+**Drift detection** (normal: `fraud-monitor` #1, 2,002 rows, `ok`; drift: #8, 30-minute window, 6,001 rows, alert). An alert needs
+PSI > 0.25 on at least 2 of the 6 signals:
+
+| Signal | PSI, normal traffic | PSI, drift traffic |
+| --- | --- | --- |
+| `amount` | 0.004 | **0.519** |
+| `type` (share per transaction type) | 0.002 | **1.100** |
+| `amount_to_balance_ratio` | 0.001 | 0.098 |
+| `hour` | 0.005 | 0.003 |
+| `old_balance_orig` | 0.002 | 0.002 |
+| `old_balance_dest` | 0.003 | 0.001 |
+
+The runs in the next 30 minutes (#9–#11) reported `cooldown` (no query, exit 0); every run with no fresh traffic reports `insufficient_rows`.
+
+**Gates** (`fraud-retrain`):
+
+| Gate | Set | Clean drift feedback (#5): passed | Poisoned labels (#3): rejected |
+| --- | --- | --- | --- |
+| `pr_auc_floor` | R | 0.9998 ≥ 0.9700 | 0.9979 ≥ 0.9700 |
+| `recall_floor` | R | 0.9993 ≥ 0.9700 | **0.9678 < 0.9700** |
+| `no_forgetting` | R | 0.9998 ≥ 0.9895 | 0.9979 ≥ 0.9895 |
+| `must_improve` | N | 0.9798 ≥ 0.4525 | **0.4940 < 0.5193** |
+
+The poisoned run ended UNSTABLE and pushed nothing. The rejection came from `recall_floor` and
+`must_improve`, not from `no_forgetting` as the spec expected: on this data the champion's own
+PR-AUC on R is so high that a poisoned candidate still stays within 0.01 of it, but its recall at
+the decline threshold drops below the floor. `INJECTION_RATE` stayed at 0.03; the must-improve
+gate passed with a wide margin.
+
+**Drift to deploy:**
+
+| Step | Time |
+| --- | --- |
+| `fraud-monitor` #8 starts → alert | 6 s |
+| `fraud-retrain` #5 (retrain, 4 gates, `[retrain]` + `[promote]` commits, push) | 15 s (retrain itself under 10 s, far inside the 5-minute time box) |
+| push → webhook starts `fraud-api` | 13 s |
+| `fraud-api` pipeline, all 11 stages, rolling deploy, smoke test | 138 s (#13) |
+| **Total, alert to v2 serving** | **about 3 minutes** |
+
+The first webhook build after the promotion (#12) failed at Tests: the API tests hard-coded `v1` and
+`p2`. PR #19 made them read `ml/models/current.txt` and the policy version, and #13 then deployed v2
+(policy p3, home page "Champion model: v2"). The deploy time above is #13's.
+
+**Rollback:** `git revert` of `[promote] v2` gives `current.txt = v1`, policy `p2` with v1's
+thresholds and `challenger.txt = v2`; the API and consistency tests pass on that tree, so the
+pipeline would deploy v1 again.
+
+**Kibana:** 24 `drift` events (6 signals × 4 runs) and the lifecycle events `retrain_rejected` ×2,
+`retrain_passed` and `promoted`.
