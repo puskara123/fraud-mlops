@@ -15,6 +15,10 @@ API_SCHEMA = json.loads((REPO / "contracts" / "api.schema.json").read_text())
 LOG_SCHEMA = json.loads((REPO / "contracts" / "log_event.schema.json").read_text())
 FIXTURE = REPO / "tests" / "fixtures" / "consistency_rows.csv"
 BASE_POLICY = yaml.safe_load((REPO / "policy" / "policy.yaml").read_text())
+# The live champion and policy version, so the tests keep passing after fraud-retrain promotes
+# a new model (CP5) instead of hard-coding v1 / p2.
+CHAMPION = (REPO / "ml" / "models" / "current.txt").read_text().strip()
+POLICY_VERSION = BASE_POLICY["version"]
 
 
 def api_validator(definition: str) -> Draft202012Validator:
