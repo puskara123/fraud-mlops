@@ -2,7 +2,7 @@
 
 | | |
 | --- | --- |
-| Status | Spec frozen on 14 Dec 2026 (tag `cp5-spec`) |
+| Status | Done on 15 Dec 2026 (tag `cp5-done`); spec frozen on 14 Dec (tag `cp5-spec`) |
 | Owners | Pushkar: C4, C5, C6, C7, C9 (this PR). Harjot: C8 harness, `fraud-monitor` and `fraud-retrain` jobs, Kibana panels 9–10 (his PR, built against this spec). |
 | Depends on | `cp1-done` (bundle v1, reference v1, quality floors), `cp4-done` (Elasticsearch, `fraud-logs-*`) |
 | Source | `docs/plan/PUSHKAR_WORKPLAN.md` 7.1–7.6, master sections 7.2–7.3 and 9 |
@@ -144,15 +144,19 @@ ml/es.py                      shared: client(es_url), index_events(es, events) (
 
 ## Acceptance
 
-- [ ] Unit tests `tests/unit/test_scenarios.py`, `test_psi.py`, `test_drift_run.py`,
-      `test_retrain.py`, `test_promote.py` pass, locally and in Jenkins.
-- [ ] I2 on the demo laptop: normal traffic → `ok`; drift traffic → alert → `fraud-retrain` passes →
+- [x] Unit tests `tests/unit/test_scenarios.py`, `test_psi.py`, `test_drift_run.py`,
+      `test_retrain.py`, `test_promote.py` pass, locally and in Jenkins. *(The promote and discard
+      tests live in `test_retrain.py`; 153 tests pass in `fraud-api` #13.)*
+- [x] I2 on the demo laptop: normal traffic → `ok`; drift traffic → alert → `fraud-retrain` passes →
       `[retrain]` + `[promote]` pushed → v2 deployed and on the home page; Kibana shows drift and
-      lifecycle events.
-- [ ] Poisoned run rejected (UNSTABLE, "no forgetting" failed, nothing pushed); `git revert` of
-      `[promote]` brings back v1.
-- [ ] `docs/metrics.md`: drift-to-deploy time, PSI values and gate values.
-- [ ] If the must-improve gate fails at I2: `INJECTION_RATE` 0.05, then 0.08 (CHANGELOG entry).
-- [ ] Tagged `cp5-done`.
+      lifecycle events. *(`fraud-monitor` #1 ok, #8 alert → `fraud-retrain` #5 → `fraud-api` #13,
+      build `13-5513fcb`, model v2, policy p3.)*
+- [x] Poisoned run rejected (UNSTABLE, "no forgetting" failed, nothing pushed); `git revert` of
+      `[promote]` brings back v1. *(`fraud-retrain` #3: rejected by `recall_floor` and `must_improve`;
+      `no_forgetting` passed, see docs/metrics.md. Revert checked on a clone: v1, policy p2, tests pass.)*
+- [x] `docs/metrics.md`: drift-to-deploy time, PSI values and gate values.
+- [x] If the must-improve gate fails at I2: `INJECTION_RATE` 0.05, then 0.08 (CHANGELOG entry).
+      *(Not needed: it passed at 0.03, 0.9798 vs 0.4525.)*
+- [x] Tagged `cp5-done`.
 
-Done: _(date and commit)_
+Done: 15 Dec 2026, tag `cp5-done`.
