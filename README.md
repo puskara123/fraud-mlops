@@ -197,3 +197,5 @@ LOAD_PROFILE=festive API_KEY=… locust -f load_testing/locustfile.py --headless
 
 16 GB RAM (12 GB given to WSL), 4 cores, Ubuntu 24.04 on WSL2 with systemd, Docker Engine (not
 Docker Desktop). With everything running, including 6 API pods, WSL still had 6.9 of 11.7 GiB free
+
+#test
