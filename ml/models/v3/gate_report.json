@@ -1,0 +1,62 @@
+{
+  "evaluated_at": "2026-12-16T09:24:43Z",
+  "since": "2026-12-16T08:54:29Z",
+  "champion": "v1",
+  "candidate": "v3",
+  "decision": "passed",
+  "gates": [
+    {
+      "name": "pr_auc_floor",
+      "dataset": "R",
+      "value": 0.9998,
+      "threshold": 0.97,
+      "passed": true
+    },
+    {
+      "name": "recall_floor",
+      "dataset": "R",
+      "value": 0.9993,
+      "threshold": 0.97,
+      "passed": true
+    },
+    {
+      "name": "no_forgetting",
+      "dataset": "R",
+      "value": 0.9998,
+      "threshold": 0.9895,
+      "passed": true
+    },
+    {
+      "name": "must_improve",
+      "dataset": "N",
+      "value": 0.9756,
+      "threshold": 0.5066,
+      "passed": true
+    }
+  ],
+  "metrics": {
+    "candidate_r_pr_auc": 0.9998,
+    "candidate_r_recall": 0.9993,
+    "champion_r_pr_auc": 0.9995,
+    "candidate_n_pr_auc": 0.9756,
+    "champion_n_pr_auc": 0.4966
+  },
+  "rows": {
+    "feedback": 8000,
+    "feedback_frauds": 276,
+    "n": 2400,
+    "n_frauds": 83,
+    "train_extra": 5600,
+    "r": 5839
+  },
+  "recommended_thresholds": {
+    "review": 0.9543,
+    "decline": 0.9543
+  },
+  "feedback_window": {
+    "from": "2026-12-16T09:19:39Z",
+    "to": "2026-12-16T09:22:47Z",
+    "rows": 8000
+  },
+  "trees": 42
+}
