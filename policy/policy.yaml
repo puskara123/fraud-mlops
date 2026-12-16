@@ -7,9 +7,9 @@ version: p3
 thresholds:
   # Chosen on the validation precision-recall curve for model_version. Written by
   # ml/train_champion.py (v1) and ml/promote.py (later versions); do not edit by hand.
-  model_version: v3
-  review: 0.9543
-  decline: 0.9543
+  model_version: v2
+  review: 0.9627
+  decline: 0.9627
 
 # Payees (name_dest) whose transactions are always declined.
 blocklist: []
